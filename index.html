@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOVA Construct — Construimos espacios que perduran</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,300;0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,300;1,6..96,400;1,6..96,500;1,6..96,600&family=Archivo:wght@300;400;500;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/framer-motion@6.5.1/dist/framer-motion.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    html { scroll-behavior:smooth; }
+    body { background:#0D0C0A; overflow-x:hidden; cursor:none; }
+    #root { min-height:100vh; }
+
+    ::selection { background:rgba(194,170,128,.14); color:#EAE6DE; }
+
+    /* ── Scrollbar ───────────────────────────────────── */
+    ::-webkit-scrollbar { width:2px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:rgba(194,170,128,.22); border-radius:1px; }
+    ::-webkit-scrollbar-thumb:hover { background:rgba(194,170,128,.42); }
+
+    /* ── Cursor ──────────────────────────────────────── */
+    #cur-glow { position:fixed; pointer-events:none; z-index:99990; width:700px; height:700px; border-radius:50%; background:radial-gradient(circle, rgba(194,170,128,.038) 0%, transparent 62%); top:0; left:0; transform:translate(-50%,-50%); will-change:left,top; }
+    #cur-dot  { position:fixed; pointer-events:none; z-index:99999; width:4px; height:4px; background:#C2AA80; border-radius:50%; transform:translate(-50%,-50%); will-change:left,top; }
+    #cur-ring { position:fixed; pointer-events:none; z-index:99998; width:28px; height:28px; border:1px solid rgba(194,170,128,.32); border-radius:50%; transform:translate(-50%,-50%); transition:width .35s ease,height .35s ease,border-color .35s ease; will-change:left,top; }
+    #cur-ring.hov { width:46px; height:46px; border-color:rgba(194,170,128,.14); }
+
+    /* ── Preloader ───────────────────────────────────── */
+    #preloader { position:fixed; inset:0; z-index:9000; background:#0D0C0A; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    #pre-bar-fill { height:100%; background:#C2AA80; width:0; transition:width .04s linear; }
+
+    /* ── Marquee ─────────────────────────────────────── */
+    @keyframes mq { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+    .mq-track { animation:mq 40s linear infinite; display:flex; white-space:nowrap; will-change:transform; }
+
+    /* ── Grids ───────────────────────────────────────── */
+    .g-manifesto { display:grid; gap:3rem; }
+    @media(min-width:900px){ .g-manifesto { grid-template-columns:58% 1fr; gap:clamp(4rem,7vw,10rem); } }
+
+    .g-services { display:grid; gap:0; }
+    @media(min-width:900px){ .g-services { grid-template-columns:repeat(3,1fr); } }
+
+    .g-proj-main  { display:grid; gap:clamp(.75rem,1.5vw,1.5rem); }
+    @media(min-width:768px){ .g-proj-main { grid-template-columns:3fr 2fr; } }
+    .g-proj-row2  { display:grid; gap:clamp(.75rem,1.5vw,1.5rem); margin-top:clamp(.75rem,1.5vw,1.5rem); }
+    @media(min-width:768px){ .g-proj-row2 { grid-template-columns:1fr 1fr; } }
+
+    .g-process { display:grid; gap:0; }
+    @media(min-width:900px){ .g-process { grid-template-columns:repeat(4,1fr); } }
+
+    .g-numbers { display:grid; grid-template-columns:1fr 1fr; }
+    @media(min-width:768px){ .g-numbers { grid-template-columns:repeat(4,1fr); } }
+
+    .g-footer { display:grid; gap:3rem; }
+    @media(min-width:900px){ .g-footer { grid-template-columns:2fr 1fr 1fr; gap:0; } }
+
+    /* ── Divisores columna ───────────────────────────── */
+    @media(min-width:900px){
+      .col-div > * { padding-right:clamp(1.5rem,3vw,3rem); }
+      .col-div > * + * { border-left:1px solid rgba(255,255,255,.065); padding-left:clamp(1.5rem,3vw,3rem); padding-right:0; }
+    }
+
+    /* ── Imagen hover ────────────────────────────────── */
+    .imgw { overflow:hidden; display:block; position:relative; }
+    .imgw img { display:block; width:100%; transition:transform .95s cubic-bezier(.16,1,.3,1),filter .9s ease; filter:saturate(.5) contrast(1.1) brightness(.88); will-change:transform; }
+    .imgw:hover img { transform:scale(1.04); filter:saturate(.72) contrast(1.06) brightness(.92); }
+    .imgw::after { content:''; position:absolute; inset:0; background:linear-gradient(to bottom, transparent 50%, rgba(13,12,10,.72) 100%); pointer-events:none; opacity:0; transition:opacity .6s ease; z-index:1; }
+    .imgw:hover::after { opacity:1; }
+
+    /* ── Grain global ────────────────────────────────── */
+    body::after { content:''; position:fixed; inset:0; z-index:89990; pointer-events:none;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.68' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.026'/%3E%3C/svg%3E");
+      mix-blend-mode:overlay; opacity:.55; }
+
+    /* ── Link underline ──────────────────────────────── */
+    .ul { position:relative; }
+    .ul::after { content:''; position:absolute; bottom:-2px; left:0; width:0; height:1px; background:currentColor; transition:width .45s cubic-bezier(.16,1,.3,1); }
+    .ul:hover::after { width:100%; }
+
+    /* ── Card 3D — FM springs manejan la transición ──── */
+    .card3d { transform-style:preserve-3d; }
+
+    /* ── Shimmer gold ────────────────────────────────── */
+    @keyframes shimmer-gold { 0%{background-position:200% center} 100%{background-position:-200% center} }
+    .stat-shimmer { background:linear-gradient(90deg,#EAE6DE 0%,#C2AA80 35%,#EAE6DE 50%,#EAE6DE 100%); background-size:200% auto; -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; animation:shimmer-gold 5s linear infinite; }
+
+    /* ── Glass panel ─────────────────────────────────── */
+    .glass-panel { background:rgba(13,12,10,.42); backdrop-filter:blur(18px) saturate(1.35); -webkit-backdrop-filter:blur(18px) saturate(1.35); border:1px solid rgba(194,170,128,.1); box-shadow:inset 0 1px 0 rgba(255,255,255,.045), 0 20px 48px rgba(0,0,0,.32); }
+
+    /* ── Spotlight border (svc cards) ────────────────── */
+    .svc-spot { position:relative; transition:background .4s ease; }
+    .svc-spot::before { content:''; position:absolute; inset:-1px; border-radius:2px; background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%), rgba(194,170,128,.18), transparent 70%); opacity:0; transition:opacity .4s ease; pointer-events:none; z-index:0; }
+    @media(hover:hover) and (pointer:fine){ .svc-spot:hover::before { opacity:1; } }
+  </style>
+</head>
+<body>
+
+<!-- ── Cursor DOM puro ── -->
+<div id="cur-glow"></div>
+<div id="cur-dot"></div>
+<div id="cur-ring"></div>
+<script>
+  const dot=document.getElementById('cur-dot'), ring=document.getElementById('cur-ring'), glow=document.getElementById('cur-glow');
+  let mx=0,my=0,rx=0,ry=0,gx=0,gy=0;
+  document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;dot.style.left=mx+'px';dot.style.top=my+'px';});
+  (function loop(){
+    rx+=(mx-rx)*.1; ry+=(my-ry)*.1;
+    ring.style.left=rx+'px'; ring.style.top=ry+'px';
+    gx+=(mx-gx)*.04; gy+=(my-gy)*.04;
+    glow.style.left=gx+'px'; glow.style.top=gy+'px';
+    requestAnimationFrame(loop);
+  })();
+  document.addEventListener('mouseover',e=>{if(e.target.closest('a,button,[data-h]'))ring.classList.add('hov');});
+  document.addEventListener('mouseout', e=>{if(e.target.closest('a,button,[data-h]'))ring.classList.remove('hov');});
+</script>
+
+<!-- ── Preloader ── -->
+<div id="preloader">
+  <div id="pre-nova"  style="overflow:hidden;margin-bottom:.5rem;">
+    <div style="font-family:'Archivo',sans-serif;font-size:clamp(5rem,20vw,18rem);font-weight:900;letter-spacing:-.055em;line-height:.84;color:#EAE6DE;transform:translateY(110%);transition:transform 1s cubic-bezier(.16,1,.3,1);">NOVA</div>
+  </div>
+  <div id="pre-sub" style="font-family:'Archivo',sans-serif;font-size:clamp(.6rem,1.1vw,.85rem);font-weight:300;letter-spacing:.6em;text-transform:uppercase;color:#C2AA80;margin-bottom:3rem;opacity:0;transition:opacity .6s ease .5s;">Construct</div>
+  <div style="width:clamp(160px,22vw,300px);margin-bottom:1rem;">
+    <div style="height:1px;background:rgba(255,255,255,.07);overflow:hidden;position:relative;">
+      <div id="pre-bar-fill"></div>
+    </div>
+  </div>
+  <div id="pre-pct" style="font-family:'Archivo',sans-serif;font-size:11px;font-weight:500;letter-spacing:.5em;text-transform:uppercase;color:#635F59;opacity:0;transition:opacity .4s ease .4s;">000 %</div>
+</div>
+<script>
+(function(){
+  const nova   = document.querySelector('#pre-nova div');
+  const sub    = document.getElementById('pre-sub');
+  const fill   = document.getElementById('pre-bar-fill');
+  const pct    = document.getElementById('pre-pct');
+  const loader = document.getElementById('preloader');
+
+  requestAnimationFrame(()=>{
+    nova.style.transform = 'translateY(0)';
+    sub.style.opacity    = '1';
+    pct.style.opacity    = '1';
+  });
+
+  const dur = 2200, t0 = performance.now();
+  function update(now){
+    const p = Math.min((now-t0)/dur,1);
+    const e = 1-Math.pow(1-p,3);
+    const v = Math.floor(e*100);
+    fill.style.width = v+'%';
+    pct.textContent  = String(v).padStart(3,'0')+' %';
+    if(p<1){ requestAnimationFrame(update); }
+    else {
+      pct.textContent = '100 %';
+      fill.style.width = '100%';
+      setTimeout(()=>{
+        loader.style.transition = 'transform .85s cubic-bezier(.76,0,.24,1)';
+        loader.style.transform  = 'translateY(-100%)';
+        setTimeout(()=>{ loader.style.display='none'; }, 900);
+      }, 500);
+    }
+  }
+  requestAnimationFrame(update);
+})();
+</script>
+
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+const FM = window.Motion || window.FramerMotion;
+const { motion, AnimatePresence, useInView, useReducedMotion, useMotionValue, useSpring } = FM;
+
+/* ══ TOKENS ═══════════════════════════════════════ */
+const C = {
+  bg:           "#0D0C0A",
+  bgAlt:        "#121110",
+  stone:        "#EAE6DE",
+  stoneSubtle:  "rgba(234,230,222,.56)",
+  stoneMuted:   "rgba(234,230,222,.26)",
+  metallic:     "#C2AA80",
+  metallicDim:  "rgba(194,170,128,.2)",
+  metallicGlow: "rgba(194,170,128,.07)",
+  concrete:     "#635F59",
+  border:       "rgba(255,255,255,.065)",
+};
+const EASE  = [0.16, 1, 0.3, 1];
+const SNAP  = [0.76, 0, 0.24, 1];
+const FS    = "'Bodoni Moda',Georgia,serif";
+const FD    = "'Archivo',system-ui,sans-serif";
+const FB    = "'Space Grotesk',system-ui,sans-serif";
+const PAD   = "clamp(1.5rem,5.5vw,7rem)";
+const SEC   = "clamp(5rem,10vw,9rem)";
+
+/* ══ PARALLAX SCROLL ══════════════════════════════ */
+function useParallax(factor=.28){
+  const [off,setOff]=useState(0);
+  useEffect(()=>{
+    const h=()=>setOff(window.scrollY*factor);
+    window.addEventListener('scroll',h,{passive:true});
+    return ()=>window.removeEventListener('scroll',h);
+  },[factor]);
+  return off;
+}
+
+/* ══ REVEAL ON SCROLL ════════════════════════════= */
+function Reveal({children,delay=0,y=26,mode="fade",once=true}){
+  const ref    = useRef(null);
+  const inView = useInView(ref,{once,margin:"-60px"});
+  const rd     = useReducedMotion();
+
+  const init = rd ? {opacity:0}
+    : mode==="wipe"  ? {clipPath:"inset(0 0 100% 0)",opacity:.4}
+    : mode==="slide" ? {x:40,opacity:0}
+    : {y,opacity:0};
+
+  const anim = inView
+    ? mode==="wipe" ? {clipPath:"inset(0 0 0% 0)",opacity:1}
+    : mode==="slide"? {x:0,opacity:1}
+    : {y:0,opacity:1}
+    : {};
+
+  return(
+    <motion.div ref={ref} initial={init} animate={anim}
+      transition={{duration: mode==="wipe"?.8:.9, delay, ease:EASE}}>
+      {children}
+    </motion.div>
+  );
+}
+
+/* ══ ICONOS ══════════════════════════════════════= */
+const Ico={
+  AR:({s=16,c=C.stone})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>,
+  AD:({s=16,c=C.stone})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>,
+  ME:({s=16,c=C.stone})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="17" x2="21" y2="17"/></svg>,
+  XX:({s=16,c=C.stone})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+  IG:({s=15,c=C.concrete})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill={c} stroke="none"/></svg>,
+  LI:({s=15,c=C.concrete})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>,
+};
+
+/* ══ WORDS PULL UP ════════════════════════════════ */
+function WordsPullUp({text,delay=0,stagger=.14}){
+  const ref=useRef(null), inView=useInView(ref,{once:true}), rd=useReducedMotion();
+  return(
+    <div ref={ref} style={{display:"inline-flex",flexWrap:"wrap"}}>
+      {text.split(" ").map((w,i,a)=>(
+        <span key={i} style={{display:"inline-block",overflow:"hidden",lineHeight:.88,verticalAlign:"bottom",paddingBottom:".04em",marginRight:i<a.length-1?".2em":0}}>
+          <motion.span style={{display:"inline-block"}}
+            initial={rd?{opacity:0}:{y:"108%",opacity:0}}
+            animate={inView?{y:0,opacity:1}:{}}
+            transition={{duration:1.05,delay:delay+i*stagger,ease:EASE}}>
+            {w}
+          </motion.span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/* ══ SECTION LABEL ════════════════════════════════ */
+function SectionLabel({num,text}){
+  return(
+    <Reveal mode="wipe">
+      <div style={{display:"flex",alignItems:"center",gap:".75rem",marginBottom:"clamp(2.5rem,5vw,5rem)"}}>
+        <span style={{fontSize:9,letterSpacing:".08em",color:C.metallic,fontFamily:FB,fontWeight:400,opacity:.7}}>({num})</span>
+        <span style={{display:"block",height:"1px",width:20,background:`linear-gradient(to right, ${C.metallic}, transparent)`,opacity:.4}}/>
+        <span style={{fontSize:9,letterSpacing:".36em",textTransform:"uppercase",color:C.concrete,fontFamily:FB,fontWeight:400}}>{text}</span>
+        <span style={{display:"block",flex:1,height:"1px",background:`linear-gradient(to right, ${C.border}, transparent)`}}/>
+      </div>
+    </Reveal>
+  );
+}
+
+function HR({style}){ return <div style={{width:"100%",height:"1px",background:C.border,...style}} />; }
+
+/* ══ MAGNETIC CTA ════════════════════════════════ */
+function MagneticCTA({children,href,style:extStyle}){
+  const x=useMotionValue(0), y=useMotionValue(0);
+  const sx=useSpring(x,{stiffness:160,damping:16,mass:.4});
+  const sy=useSpring(y,{stiffness:160,damping:16,mass:.4});
+  const onMove=useCallback(e=>{
+    const r=e.currentTarget.getBoundingClientRect();
+    x.set((e.clientX-r.left-r.width/2)*.32);
+    y.set((e.clientY-r.top-r.height/2)*.32);
+  },[x,y]);
+  const onLeave=useCallback(()=>{x.set(0);y.set(0);},[x,y]);
+  return(
+    <motion.a href={href} data-h
+      onMouseMove={onMove} onMouseLeave={onLeave}
+      whileTap={{scale:.96}}
+      style={{...extStyle,x:sx,y:sy}}>
+      {children}
+    </motion.a>
+  );
+}
+
+/* ══ NAVBAR ═══════════════════════════════════════ */
+const NAV=["Inicio","Proyectos","Servicios","Proceso","Contacto"];
+
+function MobileMenu({onClose}){
+  useEffect(()=>{document.body.style.overflow="hidden";return()=>{document.body.style.overflow="";};},[]);
+  return(
+    <motion.div initial={{x:"100%",opacity:0}} animate={{x:0,opacity:1}} exit={{x:"100%",opacity:0}}
+      transition={{duration:.5,ease:SNAP}}
+      style={{position:"fixed",inset:0,zIndex:9999,display:"flex",flexDirection:"column",background:C.bg,fontFamily:FB}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"1.25rem 1.5rem"}}>
+        <span style={{fontSize:9,fontWeight:600,letterSpacing:".42em",textTransform:"uppercase",color:C.metallic}}>Nova Construct</span>
+        <button onClick={onClose} style={{all:"unset",cursor:"pointer",width:36,height:36,border:`1px solid ${C.border}`,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center"}}>
+          <Ico.XX s={15} c={C.stone}/>
+        </button>
+      </div>
+      <HR/>
+      <nav style={{display:"flex",flexDirection:"column",padding:"2rem 1.5rem",flex:1}}>
+        {NAV.map((item,i)=>(
+          <motion.a key={item} href={`#${item.toLowerCase()}`}
+            initial={{y:18,opacity:0}} animate={{y:0,opacity:1}}
+            transition={{duration:.5,delay:.04+i*.06,ease:EASE}}
+            onClick={onClose}
+            style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"1.25rem 0",borderBottom:`1px solid ${C.border}`,color:C.stone,textDecoration:"none",transition:"color .2s"}}
+            onMouseEnter={e=>e.currentTarget.style.color=C.metallic}
+            onMouseLeave={e=>e.currentTarget.style.color=C.stone}>
+            <span style={{fontSize:"clamp(1.8rem,6vw,2.8rem)",fontWeight:300,fontFamily:FS,letterSpacing:"-.01em"}}>{item}</span>
+            <Ico.AR s={13} c={C.metallicDim}/>
+          </motion.a>
+        ))}
+      </nav>
+      <div style={{padding:"1.5rem"}}>
+        <a href="#contacto" onClick={onClose} data-h
+          style={{display:"flex",alignItems:"center",justifyContent:"space-between",background:C.metallic,borderRadius:"2px",padding:"1rem 1.5rem",textDecoration:"none"}}>
+          <span style={{fontSize:10,fontWeight:600,letterSpacing:".2em",textTransform:"uppercase",color:C.bg}}>Iniciar proyecto</span>
+          <Ico.AR s={12} c={C.bg}/>
+        </a>
+      </div>
+    </motion.div>
+  );
+}
+
+function Navbar(){
+  const [open,setOpen]=useState(false);
+  const [solid,setSolid]=useState(false);
+  const [mob,setMob]=useState(window.innerWidth<900);
+  useEffect(()=>{
+    const s=()=>setSolid(window.scrollY>60);
+    const r=()=>setMob(window.innerWidth<900);
+    window.addEventListener("scroll",s);window.addEventListener("resize",r);
+    return()=>{window.removeEventListener("scroll",s);window.removeEventListener("resize",r);};
+  },[]);
+  return(
+    <>
+      <motion.nav initial={{y:-20,opacity:0}} animate={{y:0,opacity:1}}
+        transition={{duration:.9,delay:.1,ease:EASE}}
+        style={{position:"fixed",left:0,right:0,top:0,zIndex:100,display:"flex",alignItems:"center",justifyContent:"space-between",
+          padding:mob?"1rem 1.5rem":"1rem 3.5rem",
+          background:solid?"rgba(13,12,10,.86)":"transparent",
+          borderBottom:solid?`1px solid rgba(194,170,128,.09)`:"1px solid transparent",
+          backdropFilter:solid?"blur(32px) saturate(1.5)":"none",
+          boxShadow:solid?"inset 0 1px 0 rgba(255,255,255,.04), 0 1px 0 rgba(194,170,128,.06)":"none",
+          transition:"background .5s,border .5s",fontFamily:FB}}>
+        <a href="#inicio" style={{display:"flex",alignItems:"center",gap:".7rem",textDecoration:"none"}}>
+          <span style={{display:"block",height:"1px",width:18,background:C.metallic}}/>
+          <span style={{fontSize:9,fontWeight:600,letterSpacing:".42em",textTransform:"uppercase",color:C.metallic}}>Nova Construct</span>
+        </a>
+        {mob?(
+          <button onClick={()=>setOpen(true)} style={{all:"unset",cursor:"pointer",width:36,height:36,border:`1px solid ${C.border}`,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center"}}>
+            <Ico.ME s={15} c={C.stone}/>
+          </button>
+        ):(
+          <div style={{display:"flex",alignItems:"center",gap:"2.5rem"}}>
+            {NAV.map((item,i)=>(
+              <a key={item} href={`#${item.toLowerCase()}`} className="ul"
+                style={{fontSize:10,fontWeight:500,letterSpacing:".18em",textTransform:"uppercase",color:i===0?C.stone:C.stoneMuted,textDecoration:"none",transition:"color .25s"}}
+                onMouseEnter={e=>e.currentTarget.style.color=C.stone}
+                onMouseLeave={e=>e.currentTarget.style.color=i===0?C.stone:C.stoneMuted}>
+                {item}
+              </a>
+            ))}
+            <a href="#contacto" data-h
+              style={{display:"flex",alignItems:"center",gap:".45rem",padding:".55rem 1.1rem",fontSize:9,fontWeight:600,letterSpacing:".22em",textTransform:"uppercase",color:C.bg,background:C.metallic,borderRadius:"2px",textDecoration:"none",transition:"opacity .2s"}}
+              onMouseEnter={e=>e.currentTarget.style.opacity=".8"}
+              onMouseLeave={e=>e.currentTarget.style.opacity="1"}>
+              Iniciar proyecto <Ico.AR s={10} c={C.bg}/>
+            </a>
+          </div>
+        )}
+      </motion.nav>
+      <AnimatePresence>{open&&<MobileMenu onClose={()=>setOpen(false)}/>}</AnimatePresence>
+    </>
+  );
+}
+
+/* ══ HERO ════════════════════════════════════════= */
+function Hero(){
+  const rd=useReducedMotion(), mob=window.innerWidth<768;
+  const par=useParallax(.28);
+  return(
+    <section id="inicio" style={{height:"100vh",background:C.bg,padding:mob?".5rem":".75rem"}}>
+      <div style={{position:"relative",height:"100%",overflow:"hidden",borderRadius:mob?"12px":"28px",background:C.bg}}>
+
+        <div style={{position:"absolute",inset:"-15% 0",overflow:"hidden",zIndex:0}}>
+          <video autoPlay loop muted playsInline
+            poster="https://images.unsplash.com/photo-1487958449943-2429e8be8625?w=1920&q=80"
+            style={{width:"100%",height:"100%",objectFit:"cover",opacity:.44,filter:"saturate(.28) contrast(1.3) brightness(.82)",
+                    transform:`translateY(${par}px)`,transition:"transform .05s linear",willChange:"transform"}}>
+            <source src="https://assets.mixkit.co/videos/preview/mixkit-aerial-view-of-a-building-under-construction-3987-large.mp4" type="video/mp4"/>
+          </video>
+        </div>
+
+        <div style={{position:"absolute",inset:0,zIndex:1,
+          background:"linear-gradient(to bottom,rgba(13,12,10,.78) 0%,rgba(13,12,10,.06) 22%,rgba(13,12,10,0) 44%,rgba(13,12,10,.52) 68%,rgba(13,12,10,.98) 100%)",
+          transform:`translateY(${par*.15}px)`,willChange:"transform"}} />
+        <div style={{position:"absolute",inset:0,zIndex:1,
+          background:"radial-gradient(ellipse 140% 100% at 50% 50%,transparent 30%,rgba(13,12,10,.65) 100%)"}} />
+        <div style={{position:"absolute",inset:0,zIndex:1,
+          background:"linear-gradient(105deg,rgba(13,12,10,.38) 0%,transparent 55%)"}} />
+
+        {!mob&&(
+          <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.8,duration:1}}
+            style={{position:"absolute",bottom:"2.8rem",left:"50%",transform:"translateX(-50%)",zIndex:10,display:"flex",flexDirection:"column",alignItems:"center",gap:".5rem"}}>
+            <motion.div animate={{y:[0,6,0]}} transition={{duration:2.4,repeat:Infinity,ease:"easeInOut"}}>
+              <Ico.AD s={11} c={C.concrete}/>
+            </motion.div>
+            <span style={{fontSize:8,letterSpacing:".4em",textTransform:"uppercase",color:C.concrete,fontFamily:FB,writingMode:"vertical-rl",marginTop:".4rem"}}>scroll</span>
+          </motion.div>
+        )}
+
+        <div style={{position:"absolute",bottom:0,left:0,right:0,zIndex:10,padding:`0 ${PAD} .75rem`}}>
+          <h1 style={{fontFamily:FD,fontSize:"clamp(4.5rem,30vw,480px)",lineHeight:.84,letterSpacing:"-.05em",color:C.stone,fontWeight:900,userSelect:"none",textShadow:`0 2px 0 rgba(194,170,128,.06), 0 ${par*.06+6}px ${par*.12+28}px rgba(0,0,0,.45)`}}>
+            <WordsPullUp text="NOVA" delay={.15} stagger={.16}/>
+          </h1>
+          <div style={{overflow:"hidden",marginTop:".25rem",paddingBottom:".05em"}}>
+            <motion.span style={{display:"block",paddingLeft:".15rem",fontFamily:FD,fontSize:"clamp(.65rem,1.3vw,1rem)",fontWeight:300,letterSpacing:".55em",textTransform:"uppercase",color:C.metallic}}
+              initial={rd?{opacity:0}:{y:20,opacity:0}} animate={{y:0,opacity:1}}
+              transition={{duration:.9,delay:.6,ease:EASE}}>
+              Construct
+            </motion.span>
+          </div>
+          <div style={{display:"flex",justifyContent:"flex-end",marginTop:".75rem"}}>
+            <div className="glass-panel" style={{width:"min(100%,320px)",display:"flex",flexDirection:"column",gap:"1rem",padding:"1.5rem 1.5rem 1.75rem",borderRadius:"4px"}}>
+              <motion.div initial={{scaleX:0,opacity:0}} animate={{scaleX:1,opacity:1}}
+                transition={{duration:1.3,delay:.68,ease:EASE}}
+                style={{height:"1px",background:C.metallicDim,transformOrigin:"left"}}/>
+              <motion.p initial={rd?{opacity:0}:{y:14,opacity:0}} animate={{y:0,opacity:1}}
+                transition={{duration:.9,delay:.8,ease:EASE}}
+                style={{fontSize:13,lineHeight:1.72,color:C.stoneSubtle,fontFamily:FB}}>
+                Proyectos residenciales y comerciales ejecutados con{" "}
+                <em style={{fontFamily:FS,fontStyle:"italic",color:C.stone,fontSize:15}}>precisión</em>,{" "}diseño y excelencia constructiva.
+              </motion.p>
+              <motion.div initial={rd?{opacity:0}:{y:14,opacity:0}} animate={{y:0,opacity:1}} transition={{duration:.9,delay:.92,ease:EASE}} style={{alignSelf:"flex-start"}}>
+                <MagneticCTA href="#proyectos" style={{display:"inline-flex",alignItems:"center",gap:".85rem",padding:".78rem .65rem .78rem 1.5rem",fontSize:9.5,fontWeight:600,letterSpacing:".22em",textTransform:"uppercase",background:C.stone,color:C.bg,textDecoration:"none",borderRadius:"2px"}}>
+                  Ver proyectos
+                  <span style={{display:"flex",alignItems:"center",justifyContent:"center",width:32,height:32,background:C.bg,borderRadius:"50%",flexShrink:0}}>
+                    <Ico.AR s={13} c={C.stone}/>
+                  </span>
+                </MagneticCTA>
+              </motion.div>
+            </div>
+          </div>
+          <HR/>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:mob?"1rem 0 1.25rem":"1rem 0 1.75rem",flexWrap:"wrap",gap:"1rem"}}>
+            <motion.span initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.1,duration:1.2}}
+              style={{fontSize:9,letterSpacing:".36em",textTransform:"uppercase",color:C.concrete,fontFamily:FB}}>
+              Construimos espacios que perduran
+            </motion.span>
+            {!mob&&(
+              <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.22,duration:1.2}}
+                style={{display:"flex",gap:"2.5rem"}}>
+                {["Est. 2008","150+ Proyectos","España · Europa"].map(s=>(
+                  <span key={s} style={{fontSize:9,letterSpacing:".26em",textTransform:"uppercase",color:C.concrete,fontFamily:FB}}>{s}</span>
+                ))}
+              </motion.div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ══ TICKER ══════════════════════════════════════= */
+function Ticker(){
+  const txt="NOVA CONSTRUCT — CONSTRUIMOS ESPACIOS QUE PERDURAN — PRECISIÓN · DISEÑO · EXCELENCIA — ";
+  return(
+    <div style={{borderTop:`1px solid ${C.border}`,borderBottom:`1px solid ${C.border}`,overflow:"hidden",padding:".82rem 0",background:C.bg}}>
+      <div className="mq-track">
+        {Array(10).fill(txt).map((t,i)=>(
+          <span key={i} style={{fontSize:9.5,fontWeight:500,letterSpacing:".32em",textTransform:"uppercase",color:C.concrete,fontFamily:FB,flexShrink:0}}>{t}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ══ MANIFIESTO ══════════════════════════════════= */
+function Manifiesto(){
+  return(
+    <section style={{background:C.bg,padding:`${SEC} ${PAD}`}}>
+      <HR/><div style={{marginBottom:"clamp(2.5rem,5vw,5rem)"}}/>
+      <SectionLabel num="00" text="Sobre nosotros"/>
+      <div className="g-manifesto">
+        <Reveal mode="wipe">
+          <h2 style={{fontFamily:FS,fontSize:"clamp(2.4rem,5.5vw,5.8rem)",fontWeight:400,lineHeight:1.06,letterSpacing:"-.015em",color:C.stone}}>
+            Edificamos el futuro<br/>
+            <em style={{fontStyle:"italic",color:C.metallic,letterSpacing:"-.02em"}}>con los pies</em><br/>
+            en la tierra.
+          </h2>
+        </Reveal>
+        <div style={{display:"flex",flexDirection:"column",gap:"1.75rem",justifyContent:"flex-end"}}>
+          <Reveal delay={.1}>
+            <p style={{fontSize:"clamp(.9rem,1.3vw,1.05rem)",lineHeight:1.8,color:C.stoneSubtle,fontFamily:FB}}>
+              Más de 17 años construyendo residencias, espacios comerciales e infraestructuras que resisten el paso del tiempo. No hacemos proyectos.{" "}
+              <em style={{fontFamily:FS,fontStyle:"italic",color:C.stone,fontSize:"1.1em"}}>Hacemos lugares.</em>
+            </p>
+          </Reveal>
+          <Reveal delay={.18}>
+            <p style={{fontSize:"clamp(.9rem,1.3vw,1.05rem)",lineHeight:1.8,color:C.stoneSubtle,fontFamily:FB}}>
+              Nuestra filosofía se construye sobre tres pilares: materiales honestos, técnica impecable y diseño que respeta el entorno y las personas que lo habitarán.
+            </p>
+          </Reveal>
+          <Reveal delay={.26}>
+            <HR/><div style={{paddingTop:"1.5rem",display:"flex",gap:"clamp(1.5rem,4vw,3.5rem)",flexWrap:"wrap"}}>
+              {[["17+","Años"],["150+","Proyectos"],["12","Premios"]].map(([n,l])=>(
+                <div key={n}>
+                  <div style={{fontFamily:FD,fontSize:"clamp(1.8rem,3.5vw,3rem)",fontWeight:700,letterSpacing:"-.05em",color:C.stone,lineHeight:.95}}>{n}</div>
+                  <div style={{fontSize:9,letterSpacing:".28em",textTransform:"uppercase",color:C.concrete,marginTop:".4rem",fontFamily:FB}}>{l}</div>
+                </div>
+              ))}
+            </div>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ══ SERVICIOS ════════════════════════════════════ */
+const SVCS=[
+  {num:"01",name:"Residencial",desc:"Viviendas que combinan confort y permanencia. Desde unifamiliares de diseño hasta edificios plurifamiliares de alta gama.",items:["Viviendas unifamiliares","Edificios plurifamiliares","Reformas integrales de lujo","Interiorismo y detalle"]},
+  {num:"02",name:"Comercial",  desc:"Espacios de trabajo y negocio pensados para rendir y perdurar. Funcionalidad sin renunciar a la identidad de marca.",  items:["Oficinas y coworking","Hoteles y hospitalidad","Retail y showrooms","Restaurantes y ocio"]},
+  {num:"03",name:"Industrial", desc:"Infraestructuras que soportan el peso de la industria. Precisión técnica al servicio de la operatividad continua.",    items:["Naves y almacenes","Polígonos industriales","Instalaciones técnicas","Obras públicas"]},
+];
+function Servicios(){
+  return(
+    <section id="servicios" style={{background:C.bgAlt,padding:`${SEC} ${PAD}`}}>
+      <HR/><div style={{marginBottom:"clamp(2.5rem,5vw,5rem)"}}/>
+      <SectionLabel num="01" text="Servicios"/>
+      <div className="g-services col-div">
+        {SVCS.map((s,i)=>(
+          <div key={s.num} className="svc-spot"
+            onMouseMove={e=>{const r=e.currentTarget.getBoundingClientRect();e.currentTarget.style.setProperty("--mx",`${((e.clientX-r.left)/r.width)*100}%`);e.currentTarget.style.setProperty("--my",`${((e.clientY-r.top)/r.height)*100}%`);}}>
+            <Reveal delay={i*.1}>
+              <span style={{fontSize:9,fontWeight:500,letterSpacing:".42em",textTransform:"uppercase",color:C.concrete,fontFamily:FB,display:"block",marginBottom:"1.2rem"}}>{s.num}</span>
+              <h3 style={{fontFamily:FS,fontSize:"clamp(1.8rem,3.5vw,3rem)",fontWeight:400,letterSpacing:"-.015em",color:C.stone,lineHeight:1.02,marginBottom:"1.25rem"}}>{s.name}</h3>
+              <p style={{fontSize:13,lineHeight:1.8,color:C.stoneSubtle,marginBottom:"2rem",maxWidth:"36ch",fontFamily:FB}}>{s.desc}</p>
+              <div style={{display:"flex",flexDirection:"column"}}>
+                {s.items.map(item=>(
+                  <div key={item} style={{display:"flex",alignItems:"center",gap:".9rem",padding:".65rem 0",borderBottom:`1px solid ${C.border}`}}>
+                    <span style={{display:"block",width:14,height:"1px",background:C.metallicDim,flexShrink:0}}/>
+                    <span style={{fontSize:12,color:C.stoneSubtle,fontFamily:FB,letterSpacing:".02em"}}>{item}</span>
+                  </div>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ══ PROYECTOS ════════════════════════════════════ */
+const PROJS=[
+  {num:"01",title:"Casa Vallés",   cat:"Residencial",year:"2024",loc:"Barcelona",img:"https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200&q=85"},
+  {num:"02",title:"Torre Meridia", cat:"Comercial",  year:"2023",loc:"Madrid",   img:"https://images.unsplash.com/photo-1486325212027-8081e485255e?w=900&q=85"},
+  {num:"03",title:"Bodega Rivas",  cat:"Industrial", year:"2023",loc:"La Rioja", img:"https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=900&q=85"},
+  {num:"04",title:"C.C. Maresme", cat:"Público",    year:"2022",loc:"Mataró",   img:"https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=900&q=85"},
+];
+
+function ProjectCard({p,aspect="3/2"}){
+  const cardRef=useRef(null);
+  const [spot,setSpot]=useState({x:"50%",y:"50%",on:false});
+  const rotX=useMotionValue(0), rotY=useMotionValue(0);
+  const sX=useSpring(rotX,{stiffness:200,damping:22,mass:.45});
+  const sY=useSpring(rotY,{stiffness:200,damping:22,mass:.45});
+
+  const onMove=e=>{
+    if(!cardRef.current) return;
+    const r=cardRef.current.getBoundingClientRect();
+    rotY.set(((e.clientX-r.left)/r.width-.5)*13);
+    rotX.set(((e.clientY-r.top)/r.height-.5)*-13);
+    setSpot({x:`${((e.clientX-r.left)/r.width)*100}%`,y:`${((e.clientY-r.top)/r.height)*100}%`,on:true});
+  };
+  const onLeave=()=>{ rotX.set(0); rotY.set(0); setSpot(s=>({...s,on:false})); };
+
+  return(
+    <Reveal>
+      <div style={{perspective:"900px"}}>
+        <motion.div ref={cardRef} data-h className="card3d"
+          onMouseMove={onMove} onMouseLeave={onLeave}
+          whileTap={{scale:.98}}
+          style={{cursor:"pointer",position:"relative",rotateX:sX,rotateY:sY}}>
+          <div style={{position:"absolute",inset:0,zIndex:5,pointerEvents:"none",borderRadius:"2px",
+            background:`radial-gradient(320px circle at ${spot.x} ${spot.y}, rgba(194,170,128,.13), transparent 68%)`,
+            opacity:spot.on?1:0,transition:"opacity .55s ease"}}/>
+          <div style={{position:"absolute",inset:0,zIndex:4,pointerEvents:"none",borderRadius:"2px",
+            boxShadow:`inset 0 0 0 1px rgba(194,170,128,${spot.on?.12:.04})`,transition:"box-shadow .55s ease"}}/>
+          <div className="imgw" style={{background:"#1a1917",borderRadius:"2px"}}>
+            <img src={p.img} alt={p.title} style={{width:"100%",display:"block",aspectRatio:aspect,objectFit:"cover"}}/>
+          </div>
+          <div style={{padding:"1rem 0 1.4rem",borderBottom:`1px solid ${C.border}`,display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:"1rem"}}>
+            <div>
+              <div style={{display:"flex",alignItems:"center",gap:".55rem",marginBottom:".45rem"}}>
+                <span style={{fontSize:9,letterSpacing:".3em",textTransform:"uppercase",color:C.metallic,fontFamily:FB,opacity:.65}}>{p.num}</span>
+                <span style={{display:"block",height:"1px",width:12,background:`linear-gradient(to right, ${C.metallicDim}, transparent)`}}/>
+                <span style={{fontSize:9,letterSpacing:".28em",textTransform:"uppercase",color:C.concrete,fontFamily:FB}}>{p.cat}</span>
+              </div>
+              <span style={{fontFamily:FS,fontSize:"clamp(1.1rem,2vw,1.65rem)",fontWeight:400,color:C.stone,letterSpacing:"-.015em",lineHeight:1.1}}>{p.title}</span>
+            </div>
+            <div style={{textAlign:"right",flexShrink:0,paddingTop:".1rem"}}>
+              <div style={{fontSize:9,letterSpacing:".26em",textTransform:"uppercase",color:C.metallic,fontFamily:FB,marginBottom:".25rem",opacity:.6}}>{p.year}</div>
+              <div style={{fontSize:9,letterSpacing:".2em",textTransform:"uppercase",color:C.concrete,fontFamily:FB}}>{p.loc}</div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </Reveal>
+  );
+}
+
+function Proyectos(){
+  return(
+    <section id="proyectos" style={{background:C.bg,padding:`${SEC} ${PAD}`}}>
+      <HR/><div style={{marginBottom:"clamp(2.5rem,5vw,5rem)"}}/>
+      <SectionLabel num="02" text="Proyectos destacados"/>
+      <div className="g-proj-main"><ProjectCard p={PROJS[0]} aspect="3/2"/><ProjectCard p={PROJS[1]} aspect="4/5"/></div>
+      <div className="g-proj-row2"><ProjectCard p={PROJS[2]} aspect="4/3"/><ProjectCard p={PROJS[3]} aspect="4/3"/></div>
+      <Reveal delay={.15}>
+        <div style={{marginTop:"clamp(2rem,4vw,3.5rem)",display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"1rem"}}>
+          <p style={{fontSize:12,color:C.concrete,fontFamily:FB}}>Más de 150 proyectos en España y Europa.</p>
+          <a href="#contacto" data-h className="ul"
+            style={{display:"inline-flex",alignItems:"center",gap:".6rem",fontSize:10,fontWeight:500,letterSpacing:".18em",textTransform:"uppercase",color:C.stone,textDecoration:"none"}}>
+            Ver todos los proyectos <Ico.AR s={13} c={C.stone}/>
+          </a>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+/* ══ PROCESO ══════════════════════════════════════ */
+const STEPS=[
+  {num:"01",title:"Escucha",   desc:"Analizamos tu visión, el terreno y el contexto. Cada proyecto comienza con tiempo y atención, nunca con plantillas."},
+  {num:"02",title:"Diseño",    desc:"Desarrollamos el proyecto técnico con precisión milimétrica. Arquitectura e ingeniería en diálogo constante."},
+  {num:"03",title:"Ejecución", desc:"Construimos con los mejores materiales y artesanos. Sin atajos. Sin compromisos sobre la calidad."},
+  {num:"04",title:"Entrega",   desc:"Supervisamos cada detalle hasta que el resultado supera las expectativas. El proyecto no termina antes."},
+];
+function Proceso(){
+  return(
+    <section id="proceso" style={{background:C.bgAlt,padding:`${SEC} ${PAD}`}}>
+      <HR/><div style={{marginBottom:"clamp(2.5rem,5vw,5rem)"}}/>
+      <SectionLabel num="03" text="Nuestro proceso"/>
+      <div className="g-process col-div">
+        {STEPS.map((s,i)=>(
+          <div key={s.num}>
+            <Reveal delay={i*.09}>
+              <div style={{fontFamily:FD,fontSize:"clamp(5rem,10vw,9rem)",fontWeight:900,lineHeight:.84,color:"rgba(234,230,222,.04)",marginBottom:"2rem",letterSpacing:"-.065em",userSelect:"none"}}>{s.num}</div>
+              <HR/><div style={{marginBottom:"1.6rem"}}/>
+              <h3 style={{fontFamily:FS,fontSize:"clamp(1.3rem,2.2vw,1.9rem)",fontWeight:400,color:C.stone,marginBottom:"1rem",letterSpacing:"-.015em",lineHeight:1.08}}>{s.title}</h3>
+              <p style={{fontSize:12.5,lineHeight:1.8,color:C.stoneSubtle,fontFamily:FB,maxWidth:"28ch"}}>{s.desc}</p>
+            </Reveal>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ══ NÚMEROS ═════════════════════════════════════= */
+function Counter({end,suffix=""}){
+  const ref=useRef(null), inView=useInView(ref,{once:true,margin:"-60px"});
+  const [val,setVal]=useState(0);
+  useEffect(()=>{
+    if(!inView) return;
+    let raf;
+    const t0=performance.now(), dur=2600;
+    const run=now=>{
+      const p=Math.min((now-t0)/dur,1);
+      const e=1-Math.pow(1-p,4);
+      setVal(Math.floor(e*end));
+      if(p<1) raf=requestAnimationFrame(run); else setVal(end);
+    };
+    raf=requestAnimationFrame(run);
+    return()=>cancelAnimationFrame(raf);
+  },[inView,end]);
+  return(
+    <span ref={ref}>
+      {val}
+      {suffix&&<span style={{color:C.metallic,opacity:.8}}>{suffix}</span>}
+    </span>
+  );
+}
+
+const NUMS=[
+  {n:17, s:"+",  label:"Años de experiencia",      sub:"Fundada en 2008"},
+  {n:150,s:"+",  label:"Proyectos completados",     sub:"Residencial · Comercial · Industrial"},
+  {n:8,  s:"",   label:"Países de presencia",       sub:"España · Europa · Latinoamérica"},
+  {n:200,s:"M+", label:"€ inversión gestionada",    sub:"Comprometidos con la excelencia"},
+];
+function Numeros(){
+  return(
+    <section style={{background:C.bg}}>
+      <HR/>
+      <div className="g-numbers">
+        {NUMS.map((n,i)=>(
+          <Reveal key={n.label} delay={i*.07}>
+            <div style={{padding:"clamp(2.5rem,4.5vw,4rem) clamp(1.5rem,3vw,2.5rem)",
+              borderBottom:`1px solid ${C.border}`,
+              borderRight:i<3?`1px solid ${C.border}`:"none"}}>
+              <div style={{fontFamily:FD,fontWeight:700,fontSize:"clamp(3.4rem,7vw,7.5rem)",letterSpacing:"-.058em",color:C.stone,lineHeight:.86,marginBottom:"1.2rem"}}>
+                <Counter end={n.n} suffix={n.s}/>
+              </div>
+              <div style={{fontSize:9.5,fontWeight:500,letterSpacing:".28em",textTransform:"uppercase",color:C.metallic,marginBottom:".45rem",fontFamily:FB}}>{n.label}</div>
+              <div style={{fontSize:11,color:C.concrete,fontFamily:FB,letterSpacing:".02em"}}>{n.sub}</div>
+            </div>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ══ CONTACTO / FOOTER ════════════════════════════ */
+function Contacto(){
+  return(
+    <footer id="contacto" style={{background:C.bgAlt,padding:`${SEC} ${PAD} 3rem`}}>
+      <HR/><div style={{marginBottom:"clamp(3.5rem,7vw,7rem)"}}/>
+      <Reveal mode="wipe">
+        <div style={{marginBottom:"clamp(3.5rem,7vw,7rem)"}}>
+          <h2 style={{fontFamily:FS,fontSize:"clamp(3.4rem,9.5vw,10vw)",fontWeight:400,lineHeight:.9,letterSpacing:"-.025em",color:C.stone,marginBottom:"2.5rem"}}>
+            ¿Empezamos<br/><em style={{fontStyle:"italic",color:C.metallic,letterSpacing:"-.03em"}}>tu proyecto</em>?
+          </h2>
+          <a href="mailto:hola@novaconstruct.com" data-h className="ul"
+            style={{fontSize:"clamp(1rem,1.8vw,1.35rem)",color:C.metallic,textDecoration:"none",fontFamily:FB,letterSpacing:".02em",transition:"opacity .25s"}}
+            onMouseEnter={e=>e.currentTarget.style.opacity=".7"}
+            onMouseLeave={e=>e.currentTarget.style.opacity="1"}>
+            hola@novaconstruct.com
+          </a>
+        </div>
+      </Reveal>
+      <HR/><div style={{marginBottom:"clamp(3rem,5vw,5rem)"}}/>
+      <div className="g-footer">
+        <Reveal>
+          <div style={{paddingRight:"clamp(2rem,5vw,6rem)"}}>
+            <div style={{display:"flex",alignItems:"center",gap:".7rem",marginBottom:"1.5rem"}}>
+              <span style={{display:"block",height:"1px",width:16,background:C.metallic}}/>
+              <span style={{fontSize:9,fontWeight:600,letterSpacing:".42em",textTransform:"uppercase",color:C.metallic,fontFamily:FB}}>Nova Construct</span>
+            </div>
+            <p style={{fontSize:13,lineHeight:1.8,color:C.concrete,maxWidth:"34ch",fontFamily:FB}}>
+              Construimos espacios que perduran. Proyectos con precisión, diseño y excelencia constructiva desde 2008.
+            </p>
+            <div style={{display:"flex",gap:".75rem",marginTop:"2rem"}}>
+              {[<Ico.IG key="ig"/>,<Ico.LI key="li"/>].map((ico,i)=>(
+                <a key={i} href="#" data-h
+                  style={{display:"flex",alignItems:"center",justifyContent:"center",width:34,height:34,border:`1px solid ${C.border}`,borderRadius:"50%",transition:"border-color .25s"}}
+                  onMouseEnter={e=>e.currentTarget.style.borderColor=C.concrete}
+                  onMouseLeave={e=>e.currentTarget.style.borderColor=C.border}>
+                  {ico}
+                </a>
+              ))}
+            </div>
+          </div>
+        </Reveal>
+        {[{city:"Madrid",addr:"Paseo de la Castellana 43\n28046 Madrid",tel:"+34 91 123 45 67"},{city:"Barcelona",addr:"Avinguda Diagonal 201\n08018 Barcelona",tel:"+34 93 987 65 43"}].map((o,i)=>(
+          <Reveal key={o.city} delay={.1+i*.08}>
+            <div>
+              <span style={{fontSize:9,fontWeight:600,letterSpacing:".35em",textTransform:"uppercase",color:C.stone,display:"block",marginBottom:"1.5rem",fontFamily:FB}}>{o.city}</span>
+              <address style={{fontStyle:"normal",fontSize:13,lineHeight:2.1,color:C.concrete,fontFamily:FB,whiteSpace:"pre-line"}}>{o.addr}</address>
+              <a href={`tel:${o.tel.replace(/\s/g,"")}`} style={{fontSize:13,color:C.concrete,textDecoration:"none",display:"block",marginTop:".25rem",fontFamily:FB}}>{o.tel}</a>
+            </div>
+          </Reveal>
+        ))}
+      </div>
+      <HR style={{margin:"clamp(3rem,5vw,5rem) 0 1.5rem"}}/>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"1rem"}}>
+        <span style={{fontSize:9.5,letterSpacing:".22em",textTransform:"uppercase",color:C.concrete,fontFamily:FB}}>© 2025 NOVA Construct. Todos los derechos reservados.</span>
+        <span style={{fontSize:9.5,letterSpacing:".22em",textTransform:"uppercase",color:C.concrete,fontFamily:FB}}>ES · EN · FR</span>
+      </div>
+    </footer>
+  );
+}
+
+/* ══ APP ════════════════════════════════════════= */
+function App(){
+  return(
+    <div style={{background:C.bg}}>
+      <Navbar/>
+      <Hero/>
+      <Ticker/>
+      <Manifiesto/>
+      <Ticker/>
+      <Servicios/>
+      <Proyectos/>
+      <Proceso/>
+      <Numeros/>
+      <Contacto/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
